@@ -1,0 +1,17 @@
+{
+  "domain": "goodcam",
+  "name": "Goodcam",
+  "version": "0.1.0",
+  "integration_type": "device",
+  "documentation": "https://goodcam.github.io/goodcam-api/",
+  "requirements": [],
+  "dependencies": [
+    "stream"
+  ],
+  "codeowners": [],
+  "config_flow": true,
+  "iot_class": "local_polling",
+  "zeroconf": [
+    "_goodcam._tcp.local."
+  ]
+}
