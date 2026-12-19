@@ -47,13 +47,9 @@ class GoodcamRtspCamera(Camera):
         logger.info("stream_source requested for %s -> %s", self._ip, self._rtsp_url)
         return self._rtsp_url
 
-    async def async_camera_image(self, width=None, height=None):
-        """Return a still image from the camera."""
-        try:
-            image = await async_get_image_from_stream(self.hass, self.entity_id)
-            return image.content
-        except Exception:
-            return None
+    @property
+    def use_stream_for_stills(self) -> bool:
+        return True
 
     @property
     def extra_state_attributes(self) -> dict:
