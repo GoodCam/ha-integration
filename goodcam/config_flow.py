@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -18,6 +20,8 @@ from .const import (
     CONF_PASSWORD,
 )
 
+
+logger = logging.getLogger(__name__)
 
 STEP_AUTH_SCHEMA = vol.Schema(
     {
@@ -94,7 +98,8 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await client.get_rtsp_url()
             except GoodcamAuthError:
                 errors["base"] = "invalid_auth"
-            except GoodcamConnectionError:
+            except GoodcamConnectionError as err:
+                logger.debug("Cannot connect to %s:%s: %s", ip, port, err)
                 errors["base"] = "cannot_connect"
             else:
                 # Save credentials in the entry
