@@ -4,6 +4,7 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import FlowResult
+from homeassistant.helpers.device_registry import format_mac
 
 from .api import GoodcamApiClient, GoodcamAuthError, GoodcamConnectionError
 from .const import (
@@ -46,14 +47,11 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         root = props.get("root", "/api/")
         version = props.get("version", "unknown")
 
-        # Create stable unique_id from hostname (GCB84D4363D9B3.local -> GCB84D4363D9B3)
-        if host:
-            unique_id = host.removesuffix(".local")
-        else:
-            unique_id = ip or name
+        # Hostname is "GC" + MAC address (GCB84D4363D9B3.local. -> b8:4d:43:63:d9:b3)
+        mac = discovery_info.hostname.removesuffix(".local.").removeprefix("GC")
 
-        await self.async_set_unique_id(str(unique_id))
-        self._abort_if_unique_id_configured()
+        await self.async_set_unique_id(format_mac(mac))
+        self._abort_if_unique_id_configured(updates={CONF_IP: ip})
 
         self._discovery_data = {
             "title": name,
