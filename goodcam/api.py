@@ -2,7 +2,7 @@ from __future__ import annotations
 import logging
 
 from dataclasses import dataclass
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 from aiohttp import ClientError
 from aiohttp import ClientSession, DigestAuthMiddleware
@@ -32,7 +32,7 @@ def _inject_rtsp_credentials(rtsp_url: str, username: str, password: str) -> str
 
     host = parts.hostname or ""
     port = f":{parts.port}" if parts.port else ""
-    netloc = f"{username}:{password}@{host}{port}"
+    netloc = f"{quote(username, safe='')}:{quote(password, safe='')}@{host}{port}"
 
     return urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
 
