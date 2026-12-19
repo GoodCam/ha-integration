@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
+from typing import Any
 
 import voluptuous as vol
 
@@ -78,30 +80,13 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             assert self._discovery_data is not None
 
-            ip = self._discovery_data[CONF_IP]
-            port = self._discovery_data[CONF_PORT]
-            root = self._discovery_data[CONF_ROOT]
-
             username = user_input[CONF_USERNAME]
             password = user_input[CONF_PASSWORD]
 
-            client = GoodcamApiClient(
-                hass=self.hass,
-                ip=ip,
-                port=port,
-                root=root,
-                username=username,
-                password=password,
+            errors = await self._async_validate_credentials(
+                self._discovery_data, username, password
             )
-
-            try:
-                await client.get_rtsp_url()
-            except GoodcamAuthError:
-                errors["base"] = "invalid_auth"
-            except GoodcamConnectionError as err:
-                logger.debug("Cannot connect to %s:%s: %s", ip, port, err)
-                errors["base"] = "cannot_connect"
-            else:
+            if not errors:
                 # Save credentials in the entry
                 data = {
                     **self._discovery_data,
@@ -119,4 +104,27 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=STEP_AUTH_SCHEMA,
             errors=errors,
         )
+
+    async def _async_validate_credentials(
+        self, data: Mapping[str, Any], username: str, password: str
+    ) -> dict[str, str]:
+        """Log in to the camera and return form errors, if any."""
+        client = GoodcamApiClient(
+            hass=self.hass,
+            ip=data[CONF_IP],
+            port=data[CONF_PORT],
+            root=data[CONF_ROOT],
+            username=username,
+            password=password,
+        )
+
+        try:
+            await client.get_rtsp_url()
+        except GoodcamAuthError:
+            return {"base": "invalid_auth"}
+        except GoodcamConnectionError as err:
+            logger.debug("Cannot connect to %s:%s: %s", data[CONF_IP], data[CONF_PORT], err)
+            return {"base": "cannot_connect"}
+
+        return {}
 
