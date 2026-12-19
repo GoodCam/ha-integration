@@ -9,6 +9,5 @@ CONF_VERSION = "version"
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
 
-CONF_RTSP_URL = "rtsp_url"
 DEFAULT_PORT = 80
 DEFAULT_ROOT = "/api/"

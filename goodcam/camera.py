@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from .const import DOMAIN, CONF_RTSP_URL, CONF_IP
+from .const import DOMAIN, CONF_IP
 
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ class GoodcamRtspCamera(Camera):
         super().__init__()
         self._entry = entry
 
-        self._rtsp_url = entry.data.get(CONF_RTSP_URL)
+        self._rtsp_url = entry.runtime_data
         self._ip = entry.data.get(CONF_IP)
 
         self._attr_unique_id = f"{entry.unique_id}_camera"

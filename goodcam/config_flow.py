@@ -16,7 +16,6 @@ from .const import (
     CONF_VERSION,
     CONF_USERNAME,
     CONF_PASSWORD,
-    CONF_RTSP_URL,
 )
 
 
@@ -92,18 +91,17 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
 
             try:
-                rtsp_url = await client.get_rtsp_url()
+                await client.get_rtsp_url()
             except GoodcamAuthError:
                 errors["base"] = "invalid_auth"
             except GoodcamConnectionError as e:
                 errors["base"] = f"cannot_connect ({e})"
             else:
-                # Save credentials + fetched RTSP in the entry
+                # Save credentials in the entry
                 data = {
                     **self._discovery_data,
                     CONF_USERNAME: username,
                     CONF_PASSWORD: password,
-                    CONF_RTSP_URL: rtsp_url,
                 }
 
                 return self.async_create_entry(
