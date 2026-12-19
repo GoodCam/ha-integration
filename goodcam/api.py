@@ -5,12 +5,14 @@ from dataclasses import dataclass
 from urllib.parse import quote, urlsplit, urlunsplit
 
 from aiohttp import ClientError
-from aiohttp import ClientSession, DigestAuthMiddleware
+from aiohttp import ClientSession, ClientTimeout, DigestAuthMiddleware
 
 from homeassistant.core import HomeAssistant
 
 
 logger = logging.getLogger(__name__)
+
+TIMEOUT = ClientTimeout(total=10)
 
 class GoodcamAuthError(Exception):
     pass
@@ -60,7 +62,7 @@ class GoodcamApiClient:
         digest_auth = DigestAuthMiddleware(self.username, self.password)
 
         try:
-          async with ClientSession(middlewares=(digest_auth,)) as session:
+          async with ClientSession(middlewares=(digest_auth,), timeout=TIMEOUT) as session:
             async with session.get(url) as resp:
                 # Auth failures
                 if resp.status in (401, 403):
@@ -73,7 +75,9 @@ class GoodcamApiClient:
 
         except GoodcamAuthError:
             raise
-        except (ClientError, TimeoutError) as e:
+        except TimeoutError as e:
+            raise GoodcamConnectionError(f"Timeout fetching {url}") from e
+        except ClientError as e:
             raise GoodcamConnectionError(str(e)) from e
         except Exception as e:
             raise GoodcamConnectionError(str(e)) from e
