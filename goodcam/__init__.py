@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .api import GoodcamApiClient, GoodcamAuthError, GoodcamConnectionError
 from .const import CONF_IP, CONF_PASSWORD, CONF_PORT, CONF_ROOT, CONF_USERNAME
@@ -21,7 +21,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         entry.runtime_data = await client.get_rtsp_url()
     except GoodcamAuthError as err:
-        raise ConfigEntryError("Invalid username or password") from err
+        raise ConfigEntryAuthFailed("Invalid username or password") from err
     except GoodcamConnectionError as err:
         raise ConfigEntryNotReady(str(err)) from err
 
