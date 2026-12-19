@@ -111,3 +111,8 @@ class GoodcamApiClient:
         rtsp_url = _inject_rtsp_credentials(rtsp_url, self.username, self.password)
 
         return rtsp_url
+
+    async def get_firmware_info(self) -> dict:
+        """Fetch firmware information (board, version, build)."""
+        data = await self._get_json("/v1/")
+        return data.get("firmware") or {}

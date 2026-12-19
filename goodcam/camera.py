@@ -4,7 +4,7 @@ from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 
 from .const import DOMAIN
 
@@ -26,16 +26,20 @@ class GoodcamRtspCamera(Camera):
         super().__init__()
         self._entry = entry
 
-        self._rtsp_url = entry.runtime_data
+        data = entry.runtime_data
+        self._rtsp_url = data.rtsp_url
 
         self._attr_unique_id = f"{entry.unique_id}_camera"
 
         # ✅ This makes it show under Settings → Devices
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.unique_id)},
+            connections={(CONNECTION_NETWORK_MAC, entry.unique_id)},
             name=entry.title,
             manufacturer="Goodcam",
             model="Goodcam",
+            sw_version=data.firmware.get("version"),
+            hw_version=data.firmware.get("board"),
         )
 
     async def stream_source(self) -> str | None:
