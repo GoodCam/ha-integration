@@ -94,8 +94,8 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await client.get_rtsp_url()
             except GoodcamAuthError:
                 errors["base"] = "invalid_auth"
-            except GoodcamConnectionError as e:
-                errors["base"] = f"cannot_connect ({e})"
+            except GoodcamConnectionError:
+                errors["base"] = "cannot_connect"
             else:
                 # Save credentials in the entry
                 data = {
