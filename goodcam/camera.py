@@ -1,5 +1,4 @@
 from __future__ import annotations
-import logging
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
 from homeassistant.config_entries import ConfigEntry
@@ -9,8 +8,6 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from .const import DOMAIN, CONF_IP
 
-
-logger = logging.getLogger(__name__)
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -44,16 +41,8 @@ class GoodcamRtspCamera(Camera):
         )
 
     async def stream_source(self) -> str | None:
-        logger.info("stream_source requested for %s -> %s", self._ip, self._rtsp_url)
         return self._rtsp_url
 
     @property
     def use_stream_for_stills(self) -> bool:
         return True
-
-    @property
-    def extra_state_attributes(self) -> dict:
-        # TODO: Security issue, remove before public version
-        return {
-            "goodcam_stream_source": self._rtsp_url,
-        }
