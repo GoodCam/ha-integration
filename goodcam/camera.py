@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from .const import DOMAIN, CONF_IP
+from .const import DOMAIN
 
 
 async def async_setup_entry(
@@ -27,7 +27,6 @@ class GoodcamRtspCamera(Camera):
         self._entry = entry
 
         self._rtsp_url = entry.runtime_data
-        self._ip = entry.data.get(CONF_IP)
 
         self._attr_unique_id = f"{entry.unique_id}_camera"
 
@@ -37,7 +36,6 @@ class GoodcamRtspCamera(Camera):
             name=entry.title,
             manufacturer="Goodcam",
             model="Goodcam",
-            configuration_url=f"http://{self._ip}",
         )
 
     async def stream_source(self) -> str | None:
