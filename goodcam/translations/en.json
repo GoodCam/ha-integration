@@ -35,6 +35,15 @@
       },
       "sd_card_size": {
         "name": "SD card size"
+      },
+      "recording_status": {
+        "name": "Recording status",
+        "state": {
+          "idle": "Idle",
+          "starting": "Starting",
+          "running": "Recording",
+          "error": "Error"
+        }
       }
     },
     "switch": {
