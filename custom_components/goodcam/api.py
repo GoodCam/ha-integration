@@ -141,6 +141,14 @@ class GoodcamApiClient:
         """Fetch basic device info (firmware, features, ...)."""
         return await self._get_json("/v1/")
 
+    async def get_network_settings(self) -> dict:
+        """Fetch general network settings, e.g. the device name."""
+        return await self._get_json("/v1/network/")
+
+    async def get_network_interfaces(self) -> list[dict]:
+        """List network interfaces with their MAC addresses."""
+        return await self._get_json("/v1/network/interfaces/")
+
     async def get_sd_cards(self) -> list[dict]:
         """List inserted SD cards with their capacity and free space."""
         return await self._get_json("/v1/storage/sd-card/")

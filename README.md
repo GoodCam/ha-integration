@@ -28,8 +28,7 @@ The integration is translated into English and Czech.
 ## Requirements
 
 - Home Assistant 2026.12 or newer
-- A Goodcam camera on the same network as Home Assistant, reachable by mDNS
-  (cameras are discovered automatically; manual setup isn't available yet)
+- A Goodcam camera that Home Assistant can reach over the network
 - The camera's username and password
 
 ## Installation
@@ -51,6 +50,11 @@ of your Home Assistant configuration, then restart Home Assistant.
 After the restart, Home Assistant discovers Goodcam cameras on your network and
 shows them under **Settings → Devices & services → Discovered**. Click
 **Add**, then enter the camera's username and password.
+
+To add a camera that isn't discovered, for example one on a different subnet,
+go to **Settings → Devices & services**, click **Add integration** and choose
+**Goodcam**. Enter the camera's IP address or hostname, port (80 unless you
+changed it), username and password.
 
 When the camera's IP address changes, Home Assistant picks up the new address
 automatically. If the password changes, Home Assistant asks you to log in to

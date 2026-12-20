@@ -2,6 +2,16 @@
   "config": {
     "flow_title": "{name}",
     "step": {
+      "user": {
+        "title": "Přidat kameru Goodcam",
+        "description": "Zadejte IP adresu nebo název kamery v síti. Kamery ve vaší síti se obvykle najdou automaticky.",
+        "data": {
+          "host": "IP adresa nebo název v síti",
+          "port": "Port",
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        }
+      },
       "auth": {
         "title": "Přihlášení ke kameře",
         "data": {

@@ -2,6 +2,16 @@
   "config": {
     "flow_title": "{name}",
     "step": {
+      "user": {
+        "title": "Add a Goodcam camera",
+        "description": "Enter the camera's IP address or hostname. Cameras on your network are usually discovered automatically.",
+        "data": {
+          "host": "IP address or hostname",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        }
+      },
       "auth": {
         "title": "Log in to the camera",
         "data": {

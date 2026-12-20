@@ -31,6 +31,8 @@ from .const import (
     CONF_VERSION,
     CONF_USERNAME,
     CONF_PASSWORD,
+    DEFAULT_PORT,
+    DEFAULT_ROOT,
 )
 from .firmware import (
     FirmwareInfo,
@@ -44,6 +46,17 @@ logger = logging.getLogger(__name__)
 
 STEP_AUTH_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_USERNAME): str,
+        vol.Required(CONF_PASSWORD): str,
+    }
+)
+
+STEP_USER_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): str,
+        vol.Required(CONF_PORT, default=DEFAULT_PORT): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=65535)
+        ),
         vol.Required(CONF_USERNAME): str,
         vol.Required(CONF_PASSWORD): str,
     }
@@ -108,6 +121,67 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         # Go ask for username/password
         return await self.async_step_auth()
+
+    async def async_step_user(self, user_input=None) -> FlowResult:
+        """Add a camera by its IP address or hostname."""
+        errors = {}
+
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip()
+            port = user_input[CONF_PORT]
+            client = GoodcamApiClient(
+                hass=self.hass,
+                ip=host,
+                port=port,
+                root=DEFAULT_ROOT,
+                username=user_input[CONF_USERNAME],
+                password=user_input[CONF_PASSWORD],
+            )
+
+            try:
+                await client.get_rtsp_url()
+                info = await client.get_basic_info()
+                network = await client.get_network_settings()
+                interfaces = await client.get_network_interfaces()
+            except GoodcamAuthError:
+                errors["base"] = "invalid_auth"
+            except GoodcamConnectionError as err:
+                logger.debug("Cannot connect to %s:%s: %s", host, port, err)
+                errors["base"] = "cannot_connect"
+            else:
+                mac = next(
+                    (i["mac_address"] for i in interfaces or [] if i.get("mac_address")),
+                    None,
+                )
+                if mac is None:
+                    logger.debug("%s:%s reports no MAC address: %s", host, port, interfaces)
+                    errors["base"] = "cannot_connect"
+                else:
+                    await self.async_set_unique_id(format_mac(mac))
+                    self._abort_if_unique_id_configured(
+                        updates={CONF_IP: host, CONF_PORT: port}
+                    )
+
+                    title = (network or {}).get("device_name") or "Goodcam Camera"
+                    return self.async_create_entry(
+                        title=title,
+                        data={
+                            "title": title,
+                            CONF_HOST: host,
+                            CONF_IP: host,
+                            CONF_PORT: port,
+                            CONF_ROOT: DEFAULT_ROOT,
+                            CONF_VERSION: (info.get("firmware") or {}).get("version", "unknown"),
+                            CONF_USERNAME: user_input[CONF_USERNAME],
+                            CONF_PASSWORD: user_input[CONF_PASSWORD],
+                        },
+                    )
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(STEP_USER_SCHEMA, user_input or {}),
+            errors=errors,
+        )
 
     async def async_step_auth(self, user_input=None) -> FlowResult:
         """Ask user for credentials and test them."""
