@@ -128,6 +128,16 @@ class GoodcamApiClient:
         """List inserted SD cards with their capacity and free space."""
         return await self._get_json("/v1/storage/sd-card/")
 
+    async def get_recordings(self) -> list[dict]:
+        """List recordings with their settings and status."""
+        return await self._get_json("/v1/recordings/")
+
+    async def set_recording_enabled(self, recording_id: str, enabled: bool) -> dict:
+        """Enable or disable a recording and return its updated info."""
+        return await self._request_json(
+            "PUT", f"/v1/recordings/{recording_id}/", {"enabled": enabled}
+        )
+
     async def watch_motion(
         self,
         on_connected: Callable[[], None],

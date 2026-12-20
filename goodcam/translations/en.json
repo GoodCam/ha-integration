@@ -36,6 +36,11 @@
       "sd_card_size": {
         "name": "SD card size"
       }
+    },
+    "switch": {
+      "recording": {
+        "name": "Recording"
+      }
     }
   }
 }
