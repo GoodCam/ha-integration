@@ -62,12 +62,16 @@ class GoodcamApiClient:
 
     async def _get_json(self, path: str) -> dict:
         """GET + Digest auth + JSON response."""
+        return await self._request_json("GET", path)
+
+    async def _request_json(self, method: str, path: str, json: dict | None = None) -> dict:
+        """Request + Digest auth + JSON response."""
         url = f"{self.base_url}{path.lstrip('/')}"
         digest_auth = DigestAuthMiddleware(self.username, self.password)
 
         try:
           async with ClientSession(middlewares=(digest_auth,), timeout=TIMEOUT) as session:
-            async with session.get(url) as resp:
+            async with session.request(method, url, json=json) as resp:
                 # Auth failures
                 if resp.status in (401, 403):
                     raise GoodcamAuthError()
