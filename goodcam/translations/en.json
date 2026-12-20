@@ -27,5 +27,15 @@
       "already_configured": "This camera is already configured.",
       "reauth_successful": "The camera credentials were updated."
     }
+  },
+  "entity": {
+    "sensor": {
+      "sd_card_free_space": {
+        "name": "SD card free space"
+      },
+      "sd_card_size": {
+        "name": "SD card size"
+      }
+    }
   }
 }

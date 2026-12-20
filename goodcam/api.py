@@ -120,6 +120,10 @@ class GoodcamApiClient:
         """Fetch basic device info (firmware, features, ...)."""
         return await self._get_json("/v1/")
 
+    async def get_sd_cards(self) -> list[dict]:
+        """List inserted SD cards with their capacity and free space."""
+        return await self._get_json("/v1/storage/sd-card/")
+
     async def watch_motion(
         self,
         on_connected: Callable[[], None],

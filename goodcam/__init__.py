@@ -10,7 +10,7 @@ from .api import GoodcamApiClient, GoodcamAuthError, GoodcamConnectionError
 from .const import CONF_IP, CONF_PASSWORD, CONF_PORT, CONF_ROOT, CONF_USERNAME
 
 
-PLATFORMS = ["camera", "binary_sensor"]
+PLATFORMS = ["camera", "binary_sensor", "sensor"]
 
 
 @dataclass
