@@ -113,7 +113,7 @@ class GoodcamApiClient:
         """
 
         data = await self._get_json("/v1/streams/")
-        logger.info("Streams response: %s", data)
+        logger.debug("Streams response: %s", data)
 
         if not isinstance(data, list) or not data:
             raise GoodcamConnectionError("Streams endpoint returned empty or invalid list")
