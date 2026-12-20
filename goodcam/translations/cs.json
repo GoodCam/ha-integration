@@ -1,0 +1,86 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "auth": {
+        "title": "Přihlášení ke kameře",
+        "data": {
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Znovu se přihlaste ke kameře",
+        "description": "Kamera {name} odmítla uložené uživatelské jméno nebo heslo. Zadejte aktuální přihlašovací údaje.",
+        "data": {
+          "username": "Uživatelské jméno",
+          "password": "Heslo"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se připojit ke kameře.",
+      "invalid_auth": "Neplatné uživatelské jméno nebo heslo.",
+      "unknown": "Neočekávaná chyba."
+    },
+    "abort": {
+      "already_configured": "Tato kamera už je nastavená.",
+      "reauth_successful": "Přihlašovací údaje kamery byly aktualizovány."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "sd_card_free_space": {
+        "name": "Volné místo na SD kartě"
+      },
+      "sd_card_size": {
+        "name": "Velikost SD karty"
+      },
+      "recording_status": {
+        "name": "Stav nahrávání",
+        "state": {
+          "idle": "Nečinné",
+          "starting": "Spouští se",
+          "running": "Nahrává",
+          "error": "Chyba"
+        }
+      }
+    },
+    "switch": {
+      "recording": {
+        "name": "Nahrávání"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Aktualizace firmwaru",
+        "description": "Vyberte soubor s firmwarem pro kameru {name}. Aktualizace, které by kameru obnovily do továrního nastavení, nejsou povolené.",
+        "data": {
+          "firmware": "Soubor s firmwarem"
+        }
+      },
+      "confirm": {
+        "title": "Nainstalovat firmware?",
+        "description": "Současný firmware: {current_version} (sestavení {current_build})\nNový firmware: {new_version} (sestavení {new_build})\n\nPo aktualizaci se kamera restartuje a na několik minut bude offline. Dokud aktualizace neskončí, kameru neodpojujte a nerestartujte Home Assistant. Přerušená aktualizace může kameru trvale poškodit."
+      }
+    },
+    "progress": {
+      "install": "Instaluje se firmware {new_version} do kamery {name}. Může to trvat několik minut. Kameru neodpojujte a nerestartujte Home Assistant."
+    },
+    "error": {
+      "invalid_firmware": "Tento soubor není platný firmware GoodCam.",
+      "wrong_board": "Tento firmware je pro jiný model kamery.",
+      "factory_reset": "Instalace verze {new_version} místo {current_version} by kameru obnovila do továrního nastavení, proto není povolená.",
+      "cannot_connect": "Nepodařilo se připojit ke kameře.",
+      "invalid_auth": "Kamera odmítla uložené uživatelské jméno nebo heslo."
+    },
+    "abort": {
+      "firmware_updated": "Kamera {name} teď běží na firmwaru {new_version}.",
+      "firmware_rejected": "Kamera soubor s firmwarem odmítla. Dál běží na předchozím firmwaru.",
+      "firmware_not_running": "Kamera {name} ani 5 minut po nahrání neběží na firmwaru {new_version}. Zkontrolujte, jestli je kamera online a jaký firmware na ní běží.",
+      "invalid_auth": "Kamera odmítla uložené uživatelské jméno nebo heslo."
+    }
+  }
+}
