@@ -15,6 +15,7 @@ from homeassistant.helpers.event import async_call_later
 
 from .api import GoodcamAuthError, GoodcamConnectionError
 from .const import DOMAIN
+from .coordinator import GoodcamExposureEntity, async_add_exposure_entities
 
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,12 @@ async def async_setup_entry(
 ) -> None:
     if entry.runtime_data.features.get("motion_detection"):
         async_add_entities([GoodcamMotionSensor(entry)])
+
+    async_add_exposure_entities(
+        entry,
+        async_add_entities,
+        lambda coordinator: [GoodcamNightModeActiveSensor(coordinator, entry, "night_mode_active")],
+    )
 
 
 class GoodcamMotionSensor(BinarySensorEntity):
@@ -104,3 +111,9 @@ class GoodcamMotionSensor(BinarySensorEntity):
         if self._cancel_off is not None:
             self._cancel_off()
             self._cancel_off = None
+
+
+class GoodcamNightModeActiveSensor(GoodcamExposureEntity, BinarySensorEntity):
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.data["info"].get("night_mode")

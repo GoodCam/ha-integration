@@ -49,6 +49,24 @@
     "switch": {
       "recording": {
         "name": "Nahrávání"
+      },
+      "wdr": {
+        "name": "WDR"
+      }
+    },
+    "select": {
+      "night_mode": {
+        "name": "Noční režim",
+        "state": {
+          "auto": "Automaticky",
+          "on": "Zapnuto",
+          "off": "Vypnuto"
+        }
+      }
+    },
+    "binary_sensor": {
+      "night_mode_active": {
+        "name": "Noční režim aktivní"
       }
     }
   },

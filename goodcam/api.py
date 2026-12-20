@@ -155,6 +155,18 @@ class GoodcamApiClient:
             "PUT", f"/v1/recordings/{recording_id}/", {"enabled": enabled}
         )
 
+    async def get_exposure_info(self) -> dict:
+        """Fetch the current exposure state, e.g. whether night mode is active."""
+        return await self._get_json("/v1/exposure/")
+
+    async def get_exposure_settings(self) -> dict:
+        """Fetch the night mode and WDR settings."""
+        return await self._get_json("/v1/exposure/settings/")
+
+    async def update_exposure_settings(self, settings: dict) -> dict:
+        """Change some exposure settings and return all of them."""
+        return await self._request_json("PUT", "/v1/exposure/settings/", settings)
+
     async def reboot(self) -> None:
         """Restart the camera."""
         await self._request_json("POST", "/v1/reboot/")

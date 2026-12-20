@@ -4,6 +4,7 @@ from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -12,7 +13,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import GoodcamAuthError, GoodcamConnectionError
 from .const import DOMAIN
-from .coordinator import GoodcamRecordingsCoordinator
+from .coordinator import (
+    GoodcamExposureEntity,
+    GoodcamRecordingsCoordinator,
+    async_add_exposure_entities,
+)
 
 
 async def async_setup_entry(
@@ -20,6 +25,12 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
+    async_add_exposure_entities(
+        entry,
+        async_add_entities,
+        lambda coordinator: [GoodcamWDRSwitch(coordinator, entry, "wdr")],
+    )
+
     coordinator = entry.runtime_data.recordings
     if coordinator is None:
         return
@@ -80,3 +91,17 @@ class GoodcamRecordingSwitch(CoordinatorEntity[GoodcamRecordingsCoordinator], Sw
         self.coordinator.async_set_updated_data(
             {**self.coordinator.data, self._recording_id: recording}
         )
+
+
+class GoodcamWDRSwitch(GoodcamExposureEntity, SwitchEntity):
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.data["settings"].get("wdr")
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.coordinator.async_update_settings({"wdr": True})
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.async_update_settings({"wdr": False})

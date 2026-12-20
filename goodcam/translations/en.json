@@ -49,6 +49,24 @@
     "switch": {
       "recording": {
         "name": "Recording"
+      },
+      "wdr": {
+        "name": "WDR"
+      }
+    },
+    "select": {
+      "night_mode": {
+        "name": "Night mode",
+        "state": {
+          "auto": "Auto",
+          "on": "On",
+          "off": "Off"
+        }
+      }
+    },
+    "binary_sensor": {
+      "night_mode_active": {
+        "name": "Night mode active"
       }
     }
   },
