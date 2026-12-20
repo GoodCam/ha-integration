@@ -1,28 +1,18 @@
 from __future__ import annotations
 
-import logging
-from datetime import timedelta
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import (
-    CoordinatorEntity,
-    DataUpdateCoordinator,
-    UpdateFailed,
-)
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import GoodcamAuthError, GoodcamConnectionError
 from .const import DOMAIN
-
-
-logger = logging.getLogger(__name__)
-
-RECORDING_SCAN_INTERVAL = timedelta(minutes=1)
+from .coordinator import GoodcamRecordingsCoordinator
 
 
 async def async_setup_entry(
@@ -30,28 +20,9 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    if not entry.runtime_data.features.get("recording"):
+    coordinator = entry.runtime_data.recordings
+    if coordinator is None:
         return
-
-    client = entry.runtime_data.client
-
-    async def _update() -> dict[str, dict]:
-        try:
-            recordings = await client.get_recordings()
-        except GoodcamAuthError as err:
-            raise ConfigEntryAuthFailed("Invalid username or password") from err
-        except GoodcamConnectionError as err:
-            raise UpdateFailed(str(err)) from err
-        return {recording["id"]: recording for recording in recordings}
-
-    coordinator = DataUpdateCoordinator(
-        hass,
-        logger,
-        config_entry=entry,
-        name=f"{entry.title} recordings",
-        update_method=_update,
-        update_interval=RECORDING_SCAN_INTERVAL,
-    )
 
     known_recordings: set[str] = set()
 
@@ -65,17 +36,15 @@ async def async_setup_entry(
         )
 
     entry.async_on_unload(coordinator.async_add_listener(_add_new_recordings))
-    await coordinator.async_refresh()
     _add_new_recordings()
 
 
-class GoodcamRecordingSwitch(CoordinatorEntity[DataUpdateCoordinator[dict[str, dict]]], SwitchEntity):
+class GoodcamRecordingSwitch(CoordinatorEntity[GoodcamRecordingsCoordinator], SwitchEntity):
     _attr_has_entity_name = True
     _attr_translation_key = "recording"
 
-    def __init__(self, coordinator, entry: ConfigEntry, recording_id: str) -> None:
+    def __init__(self, coordinator: GoodcamRecordingsCoordinator, entry: ConfigEntry, recording_id: str) -> None:
         super().__init__(coordinator)
-        self._client = entry.runtime_data.client
         self._recording_id = recording_id
 
         self._attr_unique_id = f"{entry.unique_id}_recording_{recording_id}"
@@ -102,7 +71,7 @@ class GoodcamRecordingSwitch(CoordinatorEntity[DataUpdateCoordinator[dict[str, d
 
     async def _set_enabled(self, enabled: bool) -> None:
         try:
-            recording = await self._client.set_recording_enabled(self._recording_id, enabled)
+            recording = await self.coordinator.client.set_recording_enabled(self._recording_id, enabled)
         except GoodcamAuthError as err:
             raise HomeAssistantError("The camera rejected the username or password") from err
         except GoodcamConnectionError as err:

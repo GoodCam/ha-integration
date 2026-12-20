@@ -7,6 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .api import GoodcamApiClient, GoodcamAuthError, GoodcamConnectionError
+from .coordinator import GoodcamRecordingsCoordinator
 from .const import CONF_IP, CONF_PASSWORD, CONF_PORT, CONF_ROOT, CONF_USERNAME
 
 
@@ -19,6 +20,7 @@ class GoodcamData:
     rtsp_url: str
     firmware: dict
     features: dict
+    recordings: GoodcamRecordingsCoordinator | None
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -39,11 +41,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except GoodcamConnectionError as err:
         raise ConfigEntryNotReady(str(err)) from err
 
+    features = info.get("features") or {}
+
+    recordings = None
+    if features.get("recording"):
+        recordings = GoodcamRecordingsCoordinator(hass, entry, client)
+        await recordings.async_refresh()
+
     entry.runtime_data = GoodcamData(
         client=client,
         rtsp_url=rtsp_url,
         firmware=info.get("firmware") or {},
-        features=info.get("features") or {},
+        features=features,
+        recordings=recordings,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
