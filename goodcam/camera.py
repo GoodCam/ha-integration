@@ -39,7 +39,6 @@ class GoodcamRtspCamera(Camera):
             manufacturer="Goodcam",
             model="Goodcam",
             sw_version=data.firmware.get("version"),
-            hw_version=data.firmware.get("board"),
         )
 
     async def stream_source(self) -> str | None:
