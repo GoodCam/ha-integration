@@ -11,7 +11,7 @@ from .coordinator import GoodcamRecordingsCoordinator
 from .const import CONF_IP, CONF_PASSWORD, CONF_PORT, CONF_ROOT, CONF_USERNAME
 
 
-PLATFORMS = ["camera", "binary_sensor", "sensor", "switch"]
+PLATFORMS = ["camera", "binary_sensor", "sensor", "switch", "button"]
 
 
 @dataclass

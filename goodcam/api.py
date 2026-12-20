@@ -32,6 +32,10 @@ class GoodcamConnectionError(Exception):
 class GoodcamFirmwareRejectedError(Exception):
     pass
 
+
+class GoodcamNotSupportedError(GoodcamConnectionError):
+    pass
+
 def _inject_rtsp_credentials(rtsp_url: str, username: str, password: str) -> str:
     """
     Many RTSP clients (FFmpeg/HA stream) work best if credentials are in the URL.
@@ -83,12 +87,18 @@ class GoodcamApiClient:
                 if resp.status in (401, 403):
                     raise GoodcamAuthError()
 
+                if resp.status == 501:
+                    raise GoodcamNotSupportedError(f"HTTP 501 for {url}")
+
+                if resp.status == 204:
+                    return None
+
                 if resp.status != 200:
                     raise GoodcamConnectionError(f"HTTP {resp.status} for {url}")
 
                 return await resp.json()
 
-        except GoodcamAuthError:
+        except (GoodcamAuthError, GoodcamNotSupportedError):
             raise
         except TimeoutError as e:
             raise GoodcamConnectionError(f"Timeout fetching {url}") from e
@@ -144,6 +154,10 @@ class GoodcamApiClient:
         return await self._request_json(
             "PUT", f"/v1/recordings/{recording_id}/", {"enabled": enabled}
         )
+
+    async def reboot(self) -> None:
+        """Restart the camera."""
+        await self._request_json("POST", "/v1/reboot/")
 
     async def get_firmware_info(self) -> dict:
         """Fetch the board, version and build of the running firmware."""
