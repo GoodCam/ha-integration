@@ -6,6 +6,7 @@
   "documentation": "https://goodcam.github.io/goodcam-api/",
   "requirements": [],
   "dependencies": [
+    "file_upload",
     "stream"
   ],
   "codeowners": [],

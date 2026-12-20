@@ -1,16 +1,26 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.components.file_upload import process_uploaded_file
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.selector import FileSelector, FileSelectorConfig
 
-from .api import GoodcamApiClient, GoodcamAuthError, GoodcamConnectionError
+from .api import (
+    GoodcamApiClient,
+    GoodcamAuthError,
+    GoodcamConnectionError,
+    GoodcamFirmwareRejectedError,
+)
 from .const import (
     DOMAIN,
     CONF_HOST,
@@ -20,6 +30,12 @@ from .const import (
     CONF_VERSION,
     CONF_USERNAME,
     CONF_PASSWORD,
+)
+from .firmware import (
+    FirmwareInfo,
+    InvalidFirmwareError,
+    is_compatible_update,
+    read_firmware_info,
 )
 
 
@@ -32,12 +48,31 @@ STEP_AUTH_SCHEMA = vol.Schema(
     }
 )
 
+CONF_FIRMWARE = "firmware"
+
+STEP_FIRMWARE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_FIRMWARE): FileSelector(FileSelectorConfig(accept="*/*")),
+    }
+)
+
+# Seconds to wait for the camera to come back with the new firmware
+FIRMWARE_RESTART_TIMEOUT = 300
+FIRMWARE_POLL_INTERVAL = 5
+
 
 class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
         self._discovery_data: dict | None = None
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> GoodcamOptionsFlow:
+        return GoodcamOptionsFlow()
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> FlowResult:
         """Triggered automatically by mDNS discovery."""
@@ -157,3 +192,150 @@ class GoodcamConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return {}
 
+
+
+def _read_uploaded_file(hass: HomeAssistant, file_id: str) -> bytes:
+    with process_uploaded_file(hass, file_id) as path:
+        return path.read_bytes()
+
+
+class GoodcamOptionsFlow(config_entries.OptionsFlow):
+    """Install a firmware file on the camera."""
+
+    def __init__(self) -> None:
+        self._firmware: bytes | None = None
+        self._new: FirmwareInfo | None = None
+        self._placeholders: dict[str, str] = {}
+        self._install_task: asyncio.Task[str] | None = None
+        self._progress_task: asyncio.Task | None = None
+
+    def _client(self) -> GoodcamApiClient:
+        data = self.config_entry.data
+        return GoodcamApiClient(
+            hass=self.hass,
+            ip=data[CONF_IP],
+            port=data[CONF_PORT],
+            root=data[CONF_ROOT],
+            username=data[CONF_USERNAME],
+            password=data[CONF_PASSWORD],
+        )
+
+    async def async_step_init(self, user_input=None) -> FlowResult:
+        """Ask for a firmware file and check it against the camera."""
+        errors = {}
+        placeholders = {"name": self.config_entry.title}
+
+        if user_input is not None:
+            firmware = await self.hass.async_add_executor_job(
+                _read_uploaded_file, self.hass, user_input[CONF_FIRMWARE]
+            )
+            try:
+                new = read_firmware_info(firmware)
+                current = await self._client().get_firmware_info()
+            except InvalidFirmwareError:
+                errors["base"] = "invalid_firmware"
+            except GoodcamAuthError:
+                errors["base"] = "invalid_auth"
+            except GoodcamConnectionError as err:
+                logger.debug("Cannot read firmware info of %s: %s", self.config_entry.title, err)
+                errors["base"] = "cannot_connect"
+            else:
+                placeholders.update(
+                    current_version=current.get("version", "?"),
+                    current_build=current.get("build", "?"),
+                    new_version=new.version,
+                    new_build=new.build,
+                )
+                errors = self._check_update(current, new)
+                if not errors:
+                    self._firmware = firmware
+                    self._new = new
+                    self._placeholders = placeholders
+                    return await self.async_step_confirm()
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=STEP_FIRMWARE_SCHEMA,
+            description_placeholders=placeholders,
+            errors=errors,
+        )
+
+    @staticmethod
+    def _check_update(current: dict, new: FirmwareInfo) -> dict[str, str]:
+        if current.get("board") != new.board:
+            return {"base": "wrong_board"}
+        try:
+            compatible = is_compatible_update(current.get("version", ""), new.version)
+        except ValueError:
+            compatible = False
+        if not compatible:
+            return {"base": "factory_reset"}
+        return {}
+
+    async def async_step_confirm(self, user_input=None) -> FlowResult:
+        """Show the versions and ask before flashing."""
+        if user_input is not None:
+            return await self.async_step_install()
+
+        return self.async_show_form(
+            step_id="confirm",
+            description_placeholders=self._placeholders,
+        )
+
+    async def async_step_install(self, user_input=None) -> FlowResult:
+        """Upload the firmware and wait for the camera to restart with it."""
+        if self._install_task is None:
+            # Not tied to the flow, so closing the dialog doesn't cut off an
+            # upload that the camera is already writing to flash.
+            self._install_task = self.hass.async_create_background_task(
+                self._async_install(), f"goodcam firmware update {self.config_entry.title}"
+            )
+            self._progress_task = self.hass.async_create_task(
+                asyncio.wait({self._install_task})
+            )
+
+        if not self._install_task.done():
+            return self.async_show_progress(
+                step_id="install",
+                progress_action="install",
+                progress_task=self._progress_task,
+                description_placeholders=self._placeholders,
+            )
+
+        return self.async_show_progress_done(next_step_id="finish")
+
+    async def async_step_finish(self, user_input=None) -> FlowResult:
+        return self.async_abort(
+            reason=self._install_task.result(),
+            description_placeholders=self._placeholders,
+        )
+
+    async def _async_install(self) -> str:
+        client = self._client()
+        new = self._new
+        firmware, self._firmware = self._firmware, None
+
+        try:
+            await client.update_firmware(firmware)
+        except GoodcamAuthError:
+            return "invalid_auth"
+        except GoodcamFirmwareRejectedError as err:
+            logger.warning("%s rejected the firmware: %s", self.config_entry.title, err)
+            return "firmware_rejected"
+        except GoodcamConnectionError as err:
+            # The camera may restart before its reply arrives, so check below
+            # whether the new firmware is running.
+            logger.debug("Firmware upload to %s ended with: %s", self.config_entry.title, err)
+
+        deadline = time.monotonic() + FIRMWARE_RESTART_TIMEOUT
+        while time.monotonic() < deadline:
+            await asyncio.sleep(FIRMWARE_POLL_INTERVAL)
+            try:
+                info = await client.get_firmware_info()
+            except (GoodcamAuthError, GoodcamConnectionError):
+                continue
+            if info.get("version") == new.version and info.get("build") == new.build:
+                self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+                return "firmware_updated"
+
+        return "firmware_not_running"

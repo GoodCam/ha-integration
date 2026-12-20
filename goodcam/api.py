@@ -15,6 +15,9 @@ logger = logging.getLogger(__name__)
 
 TIMEOUT = ClientTimeout(total=10)
 
+# Uploading and flashing firmware can take minutes
+FIRMWARE_UPLOAD_TIMEOUT = ClientTimeout(total=600)
+
 # The camera sends a motion detection update every 200 ms
 MOTION_STREAM_TIMEOUT = 5
 
@@ -23,6 +26,10 @@ class GoodcamAuthError(Exception):
 
 
 class GoodcamConnectionError(Exception):
+    pass
+
+
+class GoodcamFirmwareRejectedError(Exception):
     pass
 
 def _inject_rtsp_credentials(rtsp_url: str, username: str, password: str) -> str:
@@ -137,6 +144,42 @@ class GoodcamApiClient:
         return await self._request_json(
             "PUT", f"/v1/recordings/{recording_id}/", {"enabled": enabled}
         )
+
+    async def get_firmware_info(self) -> dict:
+        """Fetch the board, version and build of the running firmware."""
+        return await self._get_json("/v1/firmware/")
+
+    async def update_firmware(self, firmware: bytes) -> None:
+        """Upload a firmware image. The camera flashes it and restarts."""
+        url = f"{self.base_url}v1/firmware/"
+        digest_auth = DigestAuthMiddleware(self.username, self.password)
+
+        try:
+            async with ClientSession(
+                middlewares=(digest_auth,), timeout=FIRMWARE_UPLOAD_TIMEOUT
+            ) as session:
+                # Authenticate with a small request first, so the image is
+                # sent only once instead of again after the Digest challenge.
+                async with session.get(url) as resp:
+                    if resp.status in (401, 403):
+                        raise GoodcamAuthError()
+
+                async with session.post(
+                    url,
+                    data=firmware,
+                    headers={"Content-Type": "application/octet-stream"},
+                ) as resp:
+                    if resp.status in (401, 403):
+                        raise GoodcamAuthError()
+                    if resp.status == 400:
+                        raise GoodcamFirmwareRejectedError(await resp.text())
+                    if resp.status != 204:
+                        raise GoodcamConnectionError(f"HTTP {resp.status} for {url}")
+
+        except TimeoutError as e:
+            raise GoodcamConnectionError(f"Timeout uploading firmware to {url}") from e
+        except ClientError as e:
+            raise GoodcamConnectionError(str(e)) from e
 
     async def watch_motion(
         self,

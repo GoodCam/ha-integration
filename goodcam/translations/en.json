@@ -51,5 +51,36 @@
         "name": "Recording"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update firmware",
+        "description": "Choose a firmware file for {name}. Updates that would reset the camera to factory defaults are not allowed.",
+        "data": {
+          "firmware": "Firmware file"
+        }
+      },
+      "confirm": {
+        "title": "Install firmware?",
+        "description": "Current firmware: {current_version} (build {current_build})\nNew firmware: {new_version} (build {new_build})\n\nThe camera restarts after the update and is offline for a few minutes. Don't unplug the camera or restart Home Assistant until the update finishes. An interrupted update can permanently damage the camera."
+      }
+    },
+    "progress": {
+      "install": "Installing firmware {new_version} on {name}. This can take several minutes. Don't unplug the camera or restart Home Assistant."
+    },
+    "error": {
+      "invalid_firmware": "This is not a valid GoodCam firmware file.",
+      "wrong_board": "This firmware is for a different camera model.",
+      "factory_reset": "Installing {new_version} over {current_version} would reset the camera to factory defaults, so it is not allowed.",
+      "cannot_connect": "Failed to connect to the camera.",
+      "invalid_auth": "The camera rejected the saved username or password."
+    },
+    "abort": {
+      "firmware_updated": "{name} now runs firmware {new_version}.",
+      "firmware_rejected": "The camera rejected the firmware file. It keeps running the previous firmware.",
+      "firmware_not_running": "{name} isn't running firmware {new_version} 5 minutes after the upload. Check that the camera is online and which firmware it runs.",
+      "invalid_auth": "The camera rejected the saved username or password."
+    }
   }
 }
