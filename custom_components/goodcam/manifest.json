@@ -1,17 +1,18 @@
 {
   "domain": "goodcam",
   "name": "Goodcam",
-  "version": "0.1.0",
-  "integration_type": "device",
-  "documentation": "https://goodcam.github.io/goodcam-api/",
-  "requirements": [],
+  "codeowners": ["@washeck"],
+  "config_flow": true,
   "dependencies": [
     "file_upload",
     "stream"
   ],
-  "codeowners": [],
-  "config_flow": true,
+  "documentation": "https://github.com/GoodCam/ha-integration",
+  "integration_type": "device",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/GoodCam/ha-integration/issues",
+  "requirements": [],
+  "version": "0.3.0",
   "zeroconf": [
     "_goodcam._tcp.local."
   ]

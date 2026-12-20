@@ -88,7 +88,7 @@
       "install": "Instaluje se firmware {new_version} do kamery {name}. Může to trvat několik minut. Kameru neodpojujte a nerestartujte Home Assistant."
     },
     "error": {
-      "invalid_firmware": "Tento soubor není platný firmware GoodCam.",
+      "invalid_firmware": "Tento soubor není platný firmware Goodcam.",
       "wrong_board": "Tento firmware je pro jiný model kamery.",
       "factory_reset": "Instalace verze {new_version} místo {current_version} by kameru obnovila do továrního nastavení, proto není povolená.",
       "cannot_connect": "Nepodařilo se připojit ke kameře.",
