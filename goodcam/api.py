@@ -1,10 +1,11 @@
 from __future__ import annotations
 import logging
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import quote, urlsplit, urlunsplit
 
-from aiohttp import ClientError
+from aiohttp import ClientError, WSMsgType, WSServerHandshakeError
 from aiohttp import ClientSession, ClientTimeout, DigestAuthMiddleware
 
 from homeassistant.core import HomeAssistant
@@ -13,6 +14,9 @@ from homeassistant.core import HomeAssistant
 logger = logging.getLogger(__name__)
 
 TIMEOUT = ClientTimeout(total=10)
+
+# The camera sends a motion detection update every 200 ms
+MOTION_STREAM_TIMEOUT = 5
 
 class GoodcamAuthError(Exception):
     pass
@@ -112,7 +116,36 @@ class GoodcamApiClient:
 
         return rtsp_url
 
-    async def get_firmware_info(self) -> dict:
-        """Fetch firmware information (board, version, build)."""
-        data = await self._get_json("/v1/")
-        return data.get("firmware") or {}
+    async def get_basic_info(self) -> dict:
+        """Fetch basic device info (firmware, features, ...)."""
+        return await self._get_json("/v1/")
+
+    async def watch_motion(
+        self,
+        on_connected: Callable[[], None],
+        on_motion: Callable[[bool], None],
+    ) -> None:
+        """Stream motion detection results until the connection fails."""
+        url = f"{self.base_url}v1/motion-detection/stream/"
+        digest_auth = DigestAuthMiddleware(self.username, self.password)
+
+        try:
+            async with ClientSession(middlewares=(digest_auth,), timeout=TIMEOUT) as session:
+                async with session.ws_connect(url) as ws:
+                    on_connected()
+                    while True:
+                        msg = await ws.receive(timeout=MOTION_STREAM_TIMEOUT)
+                        if msg.type != WSMsgType.TEXT:
+                            raise GoodcamConnectionError(
+                                f"Motion stream closed ({msg.type.name})"
+                            )
+                        on_motion(bool(msg.json().get("regions")))
+
+        except WSServerHandshakeError as e:
+            if e.status in (401, 403):
+                raise GoodcamAuthError() from e
+            raise GoodcamConnectionError(f"HTTP {e.status} for {url}") from e
+        except TimeoutError as e:
+            raise GoodcamConnectionError(f"Timeout reading {url}") from e
+        except (ClientError, ValueError) as e:
+            raise GoodcamConnectionError(str(e)) from e

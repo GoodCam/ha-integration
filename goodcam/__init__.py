@@ -10,10 +10,15 @@ from .api import GoodcamApiClient, GoodcamAuthError, GoodcamConnectionError
 from .const import CONF_IP, CONF_PASSWORD, CONF_PORT, CONF_ROOT, CONF_USERNAME
 
 
+PLATFORMS = ["camera", "binary_sensor"]
+
+
 @dataclass
 class GoodcamData:
+    client: GoodcamApiClient
     rtsp_url: str
     firmware: dict
+    features: dict
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -27,18 +32,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     try:
-        entry.runtime_data = GoodcamData(
-            rtsp_url=await client.get_rtsp_url(),
-            firmware=await client.get_firmware_info(),
-        )
+        rtsp_url = await client.get_rtsp_url()
+        info = await client.get_basic_info()
     except GoodcamAuthError as err:
         raise ConfigEntryAuthFailed("Invalid username or password") from err
     except GoodcamConnectionError as err:
         raise ConfigEntryNotReady(str(err)) from err
 
-    await hass.config_entries.async_forward_entry_setups(entry, ["camera"])
+    entry.runtime_data = GoodcamData(
+        client=client,
+        rtsp_url=rtsp_url,
+        firmware=info.get("firmware") or {},
+        features=info.get("features") or {},
+    )
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    return await hass.config_entries.async_unload_platforms(entry, ["camera"])
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
